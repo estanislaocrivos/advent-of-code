@@ -3,6 +3,9 @@
 #include <stdint.h>
 #include <zephyr/sys/printk.h>
 
+/* Number of most repeated values to find */
+#define TOP_RANKS (3U)
+
 int main(void)
 {
     static const uint16_t puzzle_input[] = {
@@ -66,6 +69,57 @@ int main(void)
             (unsigned int)checked_values[j],
             (unsigned int)occurrences[j]);
     }
+
+    /* Occurrences of the value at each rank, and its index in
+     * checked_values. */
+    uint16_t top_occurrences[TOP_RANKS] = {0};
+    size_t   top_unique_idx[TOP_RANKS]  = {0};
+
+    for (size_t rank = 0; rank < TOP_RANKS; rank += 1)
+    {
+        for (size_t candidate_idx = 0; candidate_idx < unique_count;
+             candidate_idx += 1)
+        {
+            /* Skip the candidate if a higher rank already holds it */
+            bool already_ranked = false;
+            for (size_t prev_rank = 0; prev_rank < rank; prev_rank += 1)
+            {
+                if (candidate_idx == top_unique_idx[prev_rank])
+                {
+                    already_ranked = true;
+                }
+            }
+
+            if (already_ranked)
+            {
+                continue;
+            }
+
+            if (occurrences[candidate_idx] > top_occurrences[rank])
+            {
+                top_occurrences[rank] = occurrences[candidate_idx];
+                top_unique_idx[rank]  = candidate_idx;
+            }
+        }
+    }
+
+    uint32_t product = 1U;
+
+    printk("rank | value | occurrences\n");
+    for (size_t rank = 0; rank < TOP_RANKS; rank += 1)
+    {
+        uint16_t value = checked_values[top_unique_idx[rank]];
+
+        printk(
+            "%4u | %5u | %11u\n",
+            (unsigned int)(rank + 1U),
+            (unsigned int)value,
+            (unsigned int)top_occurrences[rank]);
+
+        product *= (uint32_t)value;
+    }
+
+    printk("product: %u\n", (unsigned int)product);
 
     return 0;
 }
